@@ -1,0 +1,4 @@
+INIT_DATA_HEADER = "X-Telegram-Init-Data"
+INIT_DATA_MAX_AGE_SECONDS = 24 * 60 * 60
+ORDER_NUMBER_PATTERN = r"^[A-Z0-9]{6}$"
+CLIENT_ACTOR = "client"
