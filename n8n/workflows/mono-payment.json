@@ -1,0 +1,245 @@
+{
+  "id": "MZ7dubgtuokSiSnF",
+  "name": "Mono Payment",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mono-payment",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f47ccc53-4dfb-4c41-87fa-c3b23edc4157",
+      "name": "Вебхук monobank",
+      "webhookId": "116499be-9647-4de6-af4f-55dfd2000803"
+    },
+    {
+      "parameters": {
+        "jsCode": "const buffer = await this.helpers.getBinaryDataBuffer($itemIndex, 'data');\nconst raw = buffer.toString('utf8');\nconst payment = JSON.parse(raw);\n\nreturn {\n  json: {\n    raw,\n    signature: $json.headers['x-sign'],\n    invoiceId: payment.invoiceId,\n    status: payment.status,\n    orderNumber: payment.reference,\n    amount: payment.finalAmount / 100,\n    modifiedDate: payment.modifiedDate,\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "52bf3881-d8fd-45f2-ae9f-08ad6037d3aa",
+      "name": "Розібрати платіж"
+    },
+    {
+      "parameters": {
+        "url": "https://api.monobank.ua/api/merchant/pubkey",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "89e54440-9365-4a65-83fb-14a2d4cfe2c7",
+      "name": "Ключ monobank",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ml7h0WjxroGJ4hEo",
+          "name": "Monobank token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst payment = $('Розібрати платіж').first().json;\n\nconst pem = Buffer.from($json.key, 'base64').toString('utf8');\nconst verifier = crypto.createVerify('SHA256');\nverifier.update(payment.raw);\nconst valid = verifier.verify(pem, payment.signature, 'base64');\n\nreturn { json: { ...payment, valid } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "2e9ce6d4-8089-4943-a288-d67c5fd4d102",
+      "name": "Перевірити підпис"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4238c480-f0ee-4634-b0e3-d14f6d73041f",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "e507b296-8fb1-4988-bcde-2191f7d0d33e",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "success",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        0
+      ],
+      "id": "b06cbba9-fd03-4e91-bcba-8d21c77e0d00",
+      "name": "Оплата успішна"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH updated AS (\n  UPDATE orders o\n  SET paid_at = now(),\n  status = CASE WHEN o.status = 'awaiting_payment' THEN 'production'::order_status ELSE o.status END\n  FROM users u\n  WHERE o.number = $1 AND o.user_id = u.id AND o.paid_at IS NULL\n  AND o.price IS NOT NULL AND o.price = $2::numeric\n  RETURNING o.id, o.number, o.status, u.telegram_id\n), history AS (\n  INSERT INTO order_status_history (order_id, status, changed_by_email)\n  SELECT id, status, 'monobank' FROM updated WHERE status = 'production'\n)\nSELECT number, telegram_id, status FROM updated;",
+        "options": {
+          "queryReplacement": "={{ [ $json.orderNumber, $json.amount ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "a02989fc-ae5f-4939-8757-d815dd605b87",
+      "name": "Позначити оплаченим",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.telegram_id }}",
+        "text": "=✅ Оплату замовлення <b>{{ $json.number }}</b> отримано. Дякуємо!",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "29a745ea-6793-4cb5-b300-7475554b23d2",
+      "name": "Підтвердити оплату клієнту",
+      "webhookId": "06cd6bf2-6a2e-432b-bb24-9aafe2988087",
+      "credentials": {
+        "telegramApi": {
+          "id": "05YrA4o49K4k6Xj3",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Вебхук monobank": {
+      "main": [
+        [
+          {
+            "node": "Розібрати платіж",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Розібрати платіж": {
+      "main": [
+        [
+          {
+            "node": "Ключ monobank",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ключ monobank": {
+      "main": [
+        [
+          {
+            "node": "Перевірити підпис",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Перевірити підпис": {
+      "main": [
+        [
+          {
+            "node": "Оплата успішна",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Оплата успішна": {
+      "main": [
+        [
+          {
+            "node": "Позначити оплаченим",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Позначити оплаченим": {
+      "main": [
+        [
+          {
+            "node": "Підтвердити оплату клієнту",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXep6CpaTyy2Crxc",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
