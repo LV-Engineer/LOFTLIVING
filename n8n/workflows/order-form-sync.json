@@ -1,0 +1,265 @@
+{
+  "id": "YOWikfRmDOxslYeV",
+  "name": "Order Form Sync",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "14aE0O86EXiikzIsjTbQYr3LPtVB7VhnO998YvIDI_bE",
+          "mode": "list",
+          "cachedResultName": "Таблиця замовлень",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14aE0O86EXiikzIsjTbQYr3LPtVB7VhnO998YvIDI_bE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1731007057,
+          "mode": "list",
+          "cachedResultName": "Аркуш",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14aE0O86EXiikzIsjTbQYr3LPtVB7VhnO998YvIDI_bE/edit#gid=1731007057"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a80fccb0-de3f-490b-9a96-01ca941a9c35",
+      "name": "Нова заявка з форми",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "KcZ59pXRL4nGBsCe",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const row = $json\nconst find = (key) => Object.keys(row).find((k) => k.toLowerCase().includes(key))\nconst get = (key) => String(row[find(key)] ?? '').trim()\n\nconst categories = [\n  ['манікюрні', 'manicure'],\n  ['столи', 'table'],\n  ['тумби', 'cabinet'],\n  ['стелажі', 'shelf'],\n  ['ресепшн', 'reception'],\n  ['візажні', 'visage'],\n  ['примірочні', 'fitting'],\n  ['дзеркала', 'mirror_hanger'],\n  ['консолі', 'misc'],\n  ['під ключ', 'turnkey'],\n]\nconst type = get('тип замовлення').toLowerCase()\nconst category = (categories.find(([word]) => type.includes(word)) ?? [null, 'misc'])[1]\n\nconst photos = get('фото').split(/,\\s*/).filter(Boolean)\nconst createdAt = DateTime.fromFormat(get('позначка часу'), 'dd.MM.yyyy HH:mm:ss', { zone: 'Europe/Kyiv' }).toISO()\n\nreturn {\n  json: {\n    tg_id: Number(get('telegram id')),\n    name: get(\"ім'я\"),\n    phone: get('телефон'),\n    category,\n    description: get('опис'),\n    photo_urls: JSON.stringify(photos),\n    created_at: createdAt,\n  },\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "6e6a47cd-66a1-4832-9d84-c4a3cae00312",
+      "name": "Нормалізувати форму"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH u AS (\n  INSERT INTO users (telegram_id, name, phone, username)\n  VALUES ($1, $2, $3, $8)\n  ON CONFLICT (telegram_id) DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone, username = EXCLUDED.username\n  RETURNING id\n)\nINSERT INTO orders (user_id, category, parameters, photo_urls, status, created_at)\nSELECT u.id, $4::order_category, jsonb_build_object('raw_text', $5::text),\n       ARRAY(SELECT jsonb_array_elements_text($6::jsonb)),\n       CASE WHEN $4 = 'turnkey' THEN 'awaiting_consultation'::order_status ELSE 'new'::order_status END,\n       $7::timestamptz\nFROM u\nON CONFLICT (created_at) DO NOTHING\nRETURNING number, manager_email",
+        "options": {
+          "queryReplacement": "={{ (() => { const f = $('Нормалізувати форму').first().json; return [f.tg_id, f.name, f.phone, f.category, f.description, f.photo_urls, f.created_at, $json.result?.username ?? null]; })() }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        704,
+        0
+      ],
+      "id": "e5cac7f3-e6ad-4dd1-a3d0-007140ae6753",
+      "name": "Створити заявку",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Нормалізувати форму').first().json.tg_id }}",
+        "text": "=✅ Замовлення <b>{{ $json.number }}</b> прийнято. Збережіть номер, він знадобиться за потреби звернення у підтримку.\n{{ $('Нормалізувати форму').first().json.category === 'turnkey' ? 'Проєкт «під ключ» опрацьовує менеджер, він зв\\'яжеться з вами для уточнення деталей.' : 'Про зміну статусу замовлення ми повідомимо вас у цьому чаті. За потреби менеджер зв\\'яжеться з вами для уточнення деталей.' }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        0
+      ],
+      "id": "052d6fae-dca5-465d-bff0-3d9c91ee5422",
+      "name": "Повідомити клієнта",
+      "webhookId": "8284b7fa-a185-41bc-a614-ed1ca59b12df",
+      "credentials": {
+        "telegramApi": {
+          "id": "05YrA4o49K4k6Xj3",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "chatId": "={{ $('Нормалізувати форму').first().json.tg_id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "2695b094-4868-4e62-bea0-840fe10d20ff",
+      "name": "Дані клієнта",
+      "onError": "continueRegularOutput",
+      "webhookId": "829b04e0-78a3-467a-be62-a904410b2aa7",
+      "credentials": {
+        "telegramApi": {
+          "id": "05YrA4o49K4k6Xj3",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "67d241db-2fc7-4ab6-98d8-e221bfc34e02",
+              "leftValue": "={{ $json.manager_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        944,
+        -208
+      ],
+      "id": "04fdc4e7-c551-45b8-91c7-c76caa0f4c81",
+      "name": "Є менеджер?"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.manager_email }}",
+        "subject": "=📦 Нове замовлення №{{ $json.number }}",
+        "message": "=📦 Вам призначено замовлення <b>№{{ $json.number }}</b>.<br>\n👉 Відкрийте його в адміністративні панелі: <a href=\"https://admin.viktor-luka.uk/#/orders\">Відкрити в адміністративній панелі</a>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1312,
+        -224
+      ],
+      "id": "b8f4ce2e-6f70-46d6-b1d2-b34ead076f3d",
+      "name": "Лист менеджеру",
+      "webhookId": "75760c2c-7246-450a-a105-7f2b6808c2d3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EdQzTbRSXPgzGqlM",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Нормалізувати форму": {
+      "main": [
+        [
+          {
+            "node": "Дані клієнта",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Створити заявку": {
+      "main": [
+        [
+          {
+            "node": "Повідомити клієнта",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Є менеджер?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Дані клієнта": {
+      "main": [
+        [
+          {
+            "node": "Створити заявку",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Є менеджер?": {
+      "main": [
+        [
+          {
+            "node": "Лист менеджеру",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Нова заявка з форми": {
+      "main": [
+        [
+          {
+            "node": "Нормалізувати форму",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXep6CpaTyy2Crxc",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

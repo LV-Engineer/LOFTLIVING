@@ -1,0 +1,740 @@
+{
+  "id": "ZgntFTsmGyKn2qvz",
+  "name": "Order Status",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "order-status",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c42645b0-be3f-400f-9ee0-d9ae99b9fed9",
+      "name": "Зміна статусу",
+      "webhookId": "555aa638-a86f-4e85-98bd-4d3227184c82",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "jPTqBtYMV7FSWFJT",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.tg_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        160
+      ],
+      "id": "28a506f8-3dd5-4574-a8da-13194ecaaf1b",
+      "name": "Надіслати клієнту",
+      "webhookId": "d4dab312-6d70-4338-b15f-4b7d71038528",
+      "credentials": {
+        "telegramApi": {
+          "id": "05YrA4o49K4k6Xj3",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.monobank.ua/api/merchant/invoice/create",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  amount: Math.round(Number($json.body.price) * 100),\n  ccy: 980,\n  merchantPaymInfo: {\n    reference: $json.body.orderId,\n    destination: 'Оплата замовлення №' + $json.body.orderId\n  },\n  webHookUrl: 'https://n8n.viktor-luka.uk/webhook/mono-payment'\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        -80
+      ],
+      "id": "2fba617b-558f-408c-9e94-799094770f28",
+      "name": "Створити рахунок",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ml7h0WjxroGJ4hEo",
+          "name": "Monobank token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "in_progress",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f214de41-f4f8-42ae-8cb7-e7d1cb246dbd"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "В роботі"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "539c6301-a68a-40b5-baf0-66c6be833f1b",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "clarifying",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Уточнення"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4ce935a0-5bbd-4541-af68-a54d8afece3e",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "awaiting_payment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Очікування оплати"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "beb9dbaf-8b5f-4c0f-a3af-286135091cd0",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "production",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Виробництво"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "32ee8003-5db2-4dfe-bc72-21dd5cd310e8",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "awaiting_delivery",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Очікування доставки"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "78b41175-64e3-49ee-b1a9-c1e18b0bf78d",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "delivery",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Доставка"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "49965018-8acf-4687-a638-716ec0b83bc3",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "done",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Виконано"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7dd62032-8d20-4c9f-9ac4-a284f9b82082",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "cancelled",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Скасовано"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        544,
+        0
+      ],
+      "id": "47e809a7-e999-40ab-b0ae-7168c95c1fa2",
+      "name": "Статус?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "afa2dab2-cd1e-4970-ae76-83550178f7dc",
+              "name": "text",
+              "value": "=👷 Замовлення <b>{{ $json.order_number }}</b> взято в роботу.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        960,
+        -400
+      ],
+      "id": "ba00fdfc-2141-4397-8861-4735df948a66",
+      "name": "Текст: в роботі"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8058caee-e950-4972-b165-c515d8732a54",
+              "name": "text",
+              "value": "=✏️ За замовленням <b>{{ $json.order_number }}</b> потрібні уточнення. Менеджер зв'яжеться з вами.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        960,
+        -240
+      ],
+      "id": "8cb10e98-9d57-40e9-92d3-e4b2028903ec",
+      "name": "Текст: уточнення"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5652d4b3-ea05-447a-ae4d-d868e257c930",
+              "name": "text",
+              "value": "=🔨 Замовлення <b>{{ $json.order_number }}</b> передано у виробництво.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        960,
+        80
+      ],
+      "id": "f45a0874-3c62-458c-83ac-0f7fcb67f488",
+      "name": "Текст: виробництво"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "615483ef-5523-4fbd-838e-8a714a22260f",
+              "name": "text",
+              "value": "=🚚 Замовлення №{{ $('Зміна статусу').first().json.body.orderId }} відправлено Новою Поштою.\nТТН: <code>{{ $('Зміна статусу').first().json.body.trackingNumber }}</code>\n\nВідстежуйте посилку в застосунку «Нова Пошта» або на сайті novaposhta.ua за номером ТТН. Повідомлення про прибуття надійде від Нової Пошти.\n\nДоставку ви оплачуєте при отриманні за тарифами Нової Пошти.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        960,
+        560
+      ],
+      "id": "e9c5589c-5c62-4a16-9848-7e9a81137057",
+      "name": "Текст: доставка"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "75cb2209-2872-4d09-a36b-f488c0d3a099",
+              "name": "text",
+              "value": "=✅ Замовлення <b>{{ $json.order_number }}</b> виконано. Дякуємо, що обрали LOFTLIVING!",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        960,
+        704
+      ],
+      "id": "40be3eac-587e-4dcd-8a06-a0676c3b40c1",
+      "name": "Текст: виконано"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d9839af0-61b2-407f-b374-0112bbba3e75",
+              "name": "text",
+              "value": "=❌ Замовлення <b>{{ $json.order_number }}</b> скасовано.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        960,
+        880
+      ],
+      "id": "e524c119-f08c-405c-8f04-01eeddc8156c",
+      "name": "Текст: скасовано"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "268c8173-3451-4b81-8467-f7a9fedc9e1a",
+              "name": "tg_id",
+              "value": "={{ $json.body.telegramId }}",
+              "type": "string"
+            },
+            {
+              "id": "e8d3cffa-36d0-43f8-8b28-1a486dc667b8",
+              "name": "order_number",
+              "value": "={{ $json.body.orderId }}",
+              "type": "string"
+            },
+            {
+              "id": "3df81ebb-a3ff-49c1-ae97-01112bdbe067",
+              "name": "status",
+              "value": "={{ $json.body.status }}",
+              "type": "string"
+            },
+            {
+              "id": "66b62dad-b109-4f29-8f31-5f2dceac9034",
+              "name": "price",
+              "value": "={{ $json.body.price }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4f2c4c35-bf7f-4e12-a74f-235c904d233f",
+      "name": "Нормалізувати"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Нормалізувати').first().json.tg_id }}",
+        "text": "=💳 Замовлення <b>{{ $('Нормалізувати').first().json.order_number }}</b> чекає оплати.\n\nСума до сплати: <b>{{ Number($('Нормалізувати').first().json.price).toLocaleString('uk-UA', { minimumFractionDigits: 2 }) }} ₴</b>\n\n⚠️ Після оплати скасувати замовлення неможливо.",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "💳 Сплатити",
+                    "additionalFields": {
+                      "url": "={{ $json.pageUrl }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        -80
+      ],
+      "id": "7ae0903b-f21f-43c7-95af-187add924261",
+      "name": "Надіслати кнопку оплати",
+      "webhookId": "4d305ef3-4e79-4b51-ba65-3e0a531c5a48",
+      "credentials": {
+        "telegramApi": {
+          "id": "05YrA4o49K4k6Xj3",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Нормалізувати').first().json.tg_id }}",
+        "text": "=📍 Замовлення <b>{{ $('Нормалізувати').first().json.order_number }}</b> виготовлено! Наступний крок — обрати відділення Нової Пошти для доставки.",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📍 Вибрати відділення",
+                    "additionalFields": {
+                      "url": "=https://t.me/loftliving_bot/delivery?startapp={{ $('Нормалізувати').first().json.order_number }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        368
+      ],
+      "id": "e92988f0-3a18-40b1-9891-877e96bc1c17",
+      "name": "Надіслати кнопку вибору відділення",
+      "webhookId": "4d78ad1b-dc99-4aa2-bf4c-443cce3348bc",
+      "credentials": {
+        "telegramApi": {
+          "id": "05YrA4o49K4k6Xj3",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Зміна статусу": {
+      "main": [
+        [
+          {
+            "node": "Нормалізувати",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Статус?": {
+      "main": [
+        [
+          {
+            "node": "Текст: в роботі",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Текст: уточнення",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Створити рахунок",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Текст: виробництво",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Надіслати кнопку вибору відділення",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Текст: доставка",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Текст: виконано",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Текст: скасовано",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Текст: в роботі": {
+      "main": [
+        [
+          {
+            "node": "Надіслати клієнту",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Текст: уточнення": {
+      "main": [
+        [
+          {
+            "node": "Надіслати клієнту",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Текст: виробництво": {
+      "main": [
+        [
+          {
+            "node": "Надіслати клієнту",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Текст: доставка": {
+      "main": [
+        [
+          {
+            "node": "Надіслати клієнту",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Текст: виконано": {
+      "main": [
+        [
+          {
+            "node": "Надіслати клієнту",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Текст: скасовано": {
+      "main": [
+        [
+          {
+            "node": "Надіслати клієнту",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Створити рахунок": {
+      "main": [
+        [
+          {
+            "node": "Надіслати кнопку оплати",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Нормалізувати": {
+      "main": [
+        [
+          {
+            "node": "Статус?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXep6CpaTyy2Crxc",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
