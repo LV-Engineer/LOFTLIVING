@@ -1,0 +1,1012 @@
+{
+  "uid": "loftliving-main",
+  "title": "LOFTLIVING",
+  "tags": [
+    "loftliving"
+  ],
+  "timezone": "Europe/Kyiv",
+  "schemaVersion": 39,
+  "version": 10,
+  "refresh": "1m",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "editable": true,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Нові замовлення",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(*) FROM orders o WHERE $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Виручка",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT COALESCE(sum(o.price),0) FROM orders o WHERE o.paid_at IS NOT NULL AND $__timeFilter(o.paid_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUAH",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Середній чек",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT COALESCE(round(avg(o.price),0),0) FROM orders o WHERE o.paid_at IS NOT NULL AND $__timeFilter(o.paid_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUAH",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Виконано",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(*) FROM orders o WHERE o.status='done' AND $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "У роботі",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(*) FROM orders o WHERE o.status NOT IN ('done','cancelled','rejected') AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "Скасовано",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(*) FROM orders o WHERE o.status='cancelled' AND $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 19,
+      "type": "stat",
+      "title": "Відхилено",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(*) FROM orders o WHERE o.status='rejected' AND $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Відкриті звернення",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(*) FROM support_requests WHERE status <> 'resolved' AND (manager_email IS NULL OR manager_email IN (${manager:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Нові замовлення за днями",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(o.created_at,'1d'), count(*) AS \"Замовлення\" FROM orders o WHERE $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring})) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 30,
+            "gradientMode": "opacity",
+            "showPoints": "never"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Виручка за днями",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(o.paid_at,'1d'), sum(o.price) AS \"Виручка\" FROM orders o WHERE o.paid_at IS NOT NULL AND $__timeFilter(o.paid_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring})) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUAH",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 30,
+            "gradientMode": "opacity",
+            "showPoints": "never"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "bargauge",
+      "title": "Замовлення за статусами",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE s.st::text WHEN 'new' THEN 'Нове' WHEN 'awaiting_consultation' THEN 'Очікує консультації' WHEN 'in_progress' THEN 'В роботі' WHEN 'clarifying' THEN 'Уточнення' WHEN 'awaiting_payment' THEN 'Очікує оплати' WHEN 'production' THEN 'Виробництво' WHEN 'awaiting_delivery' THEN 'Очікує відправки' WHEN 'delivery' THEN 'Доставка' WHEN 'done' THEN 'Виконано' WHEN 'cancelled' THEN 'Скасовано' WHEN 'rejected' THEN 'Відхилено' END AS \"Статус\", count(o.id) AS \"Кількість\" FROM unnest(enum_range(NULL::order_status)) AS s(st) LEFT JOIN orders o ON o.status = s.st AND $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring})) GROUP BY s.st ORDER BY s.st"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-BlPu"
+          },
+          "min": 0,
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "Замовлення за категоріями",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE c.cat::text WHEN 'cabinet' THEN 'Шафа' WHEN 'shelf' THEN 'Полиця' WHEN 'table' THEN 'Стіл' WHEN 'manicure' THEN 'Манікюрний стіл' WHEN 'reception' THEN 'Рецепція' WHEN 'visage' THEN 'Візажний стіл' WHEN 'fitting' THEN 'Примірочна' WHEN 'mirror_hanger' THEN 'Дзеркало з вішалкою' WHEN 'misc' THEN 'Інше' WHEN 'turnkey' THEN 'Під ключ' END AS \"Категорія\", count(o.id) AS \"Замовлення\" FROM unnest(enum_range(NULL::order_category)) AS c(cat) LEFT JOIN orders o ON o.category = c.cat AND $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) WHERE c.cat::text IN (${category:sqlstring}) GROUP BY c.cat ORDER BY c.cat"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "0",
+          "custom": {
+            "fillOpacity": 90,
+            "gradientMode": "none"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "piechart",
+      "title": "Виручка за категоріями",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 6,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE o.category::text WHEN 'cabinet' THEN 'Шафа' WHEN 'shelf' THEN 'Полиця' WHEN 'table' THEN 'Стіл' WHEN 'manicure' THEN 'Манікюрний стіл' WHEN 'reception' THEN 'Рецепція' WHEN 'visage' THEN 'Візажний стіл' WHEN 'fitting' THEN 'Примірочна' WHEN 'mirror_hanger' THEN 'Дзеркало з вішалкою' WHEN 'misc' THEN 'Інше' WHEN 'turnkey' THEN 'Під ключ' END AS \"Категорія\", sum(o.price) AS \"Виручка\" FROM orders o WHERE o.paid_at IS NOT NULL AND $__timeFilter(o.paid_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring})) GROUP BY o.category ORDER BY 2 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "list",
+          "placement": "right",
+          "values": [
+            "value"
+          ]
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "displayLabels": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "piechart",
+      "title": "Звернення за темами",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 21,
+        "w": 6,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE topic::text WHEN 'change' THEN 'Зміна замовлення' WHEN 'cancel' THEN 'Скасування' WHEN 'damaged' THEN 'Пошкодження' WHEN 'other' THEN 'Інше' END AS \"Тема\", count(*) AS \"Кількість\" FROM support_requests WHERE $__timeFilter(created_at) AND (manager_email IS NULL OR (manager_email IN (${manager:sqlstring}))) GROUP BY topic"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "list",
+          "placement": "right",
+          "values": [
+            "value"
+          ]
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "displayLabels": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "piechart",
+      "title": "Звідки приходять користувачі",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 6,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT initcap(source) AS \"Джерело\", count(*) AS \"Користувачі\" FROM bot_visits WHERE $__timeFilter(first_seen_at) GROUP BY source ORDER BY 2 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "list",
+          "placement": "right",
+          "values": [
+            "value"
+          ]
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "displayLabels": []
+      }
+    },
+    {
+      "id": 14,
+      "type": "gauge",
+      "title": "Частка оплачених",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT COALESCE(round(100.0*count(o.paid_at)/NULLIF(count(*),0),1),0) FROM orders o WHERE $__timeFilter(o.created_at) AND o.status <> 'cancelled' AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 30
+              },
+              {
+                "color": "green",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdMarkers": false
+      }
+    },
+    {
+      "id": 16,
+      "type": "barchart",
+      "title": "Середній час у статусі, год",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 30,
+        "w": 18,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH s AS (SELECT h.status, extract(epoch FROM (LEAD(h.changed_at) OVER (PARTITION BY h.order_id ORDER BY h.changed_at) - h.changed_at))/3600 AS hours FROM order_status_history h JOIN orders o ON o.id = h.order_id WHERE $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))) SELECT CASE s.status::text WHEN 'new' THEN 'Нове' WHEN 'awaiting_consultation' THEN 'Очікує консультації' WHEN 'in_progress' THEN 'В роботі' WHEN 'clarifying' THEN 'Уточнення' WHEN 'awaiting_payment' THEN 'Очікує оплати' WHEN 'production' THEN 'Виробництво' WHEN 'awaiting_delivery' THEN 'Очікує відправки' WHEN 'delivery' THEN 'Доставка' END AS \"Статус\", round(avg(s.hours)::numeric,1) AS \"Годин\" FROM s WHERE s.hours IS NOT NULL AND s.status NOT IN ('done','cancelled','rejected') GROUP BY s.status ORDER BY s.status"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "0",
+          "custom": {
+            "fillOpacity": 90,
+            "gradientMode": "none"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        }
+      }
+    },
+    {
+      "id": 17,
+      "type": "barchart",
+      "title": "Оцінки відгуків",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "cg3t4vn2qz0n4d"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 21,
+        "w": 6,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cg3t4vn2qz0n4d"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "url": "http://n8n:5678/webhook/feedback-stats",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "parser": "backend",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "rating",
+              "text": "Оцінка",
+              "type": "string"
+            },
+            {
+              "selector": "count",
+              "text": "Кількість",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          },
+          "noValue": "0",
+          "custom": {
+            "fillOpacity": 90,
+            "gradientMode": "none"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "showValue": "always",
+        "xField": "Оцінка",
+        "legend": {
+          "showLegend": false
+        }
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "manager",
+        "label": "Менеджер",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "loftliving-pg"
+        },
+        "query": "SELECT name AS __text, email AS __value FROM managers WHERE is_active ORDER BY name",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "sort": 1
+      },
+      {
+        "name": "category",
+        "label": "Категорія",
+        "type": "custom",
+        "query": "Шафа : cabinet,Полиця : shelf,Стіл : table,Манікюрний стіл : manicure,Рецепція : reception,Візажний стіл : visage,Примірочна : fitting,Дзеркало з вішалкою : mirror_hanger,Інше : misc,Під ключ : turnkey",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  }
+}

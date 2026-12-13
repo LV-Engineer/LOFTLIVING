@@ -1,0 +1,5 @@
+apiVersion: 1
+
+deleteDatasources:
+  - name: LOFTLIVING Feedback
+    orgId: 1
