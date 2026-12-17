@@ -1,0 +1,412 @@
+{
+  "id": "jaHCJOOEJ46WZ73J",
+  "name": "Nova Poshta Tracking",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cf7476f4-fb4b-43cd-b768-80b300516ddc",
+      "name": "Кожні 30 хвилин"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT json_agg(json_build_object('DocumentNumber', o.tracking_number, 'Phone', regexp_replace(u.phone, '\\D', '', 'g'))) AS documents\nFROM orders o\nJOIN users u ON u.id = o.user_id\nWHERE o.status = 'delivery' AND o.tracking_number IS NOT NULL;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        256,
+        0
+      ],
+      "id": "fc54343e-175f-49ce-92f3-9868a8b58848",
+      "name": "Знайти посилки",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5522ea76-8c3b-4404-8861-2a24b1c6e811",
+              "leftValue": "={{ $json.documents }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        480,
+        0
+      ],
+      "id": "9ef30531-91ff-4158-9fdf-c4a482fc509f",
+      "name": "Є посилки?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.novaposhta.ua/v2.0/json/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { modelName: 'TrackingDocument', calledMethod: 'getStatusDocuments', methodProperties: { Documents: $json.documents } } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        768,
+        -96
+      ],
+      "id": "f3d09ccc-33b1-43ad-adec-8a14c8a4f5bd",
+      "name": "Статуси НП",
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "o2LDWjIm25soYFAV",
+          "name": "Nova Poshta"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        992,
+        -96
+      ],
+      "id": "56c07e57-591e-4ea1-b9ba-931fc71ede0f",
+      "name": "Розділити посилки"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ ['9','10','11'].includes($json.StatusCode) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "a0f2f033-e5b3-4b2e-b0d7-2b957dcf2b94"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Отримано"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "03d440f1-e8e4-4818-854b-7b4bfb6051bf",
+                    "leftValue": "={{ ['102','103','108'].includes($json.StatusCode) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Відмова"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1216,
+        -96
+      ],
+      "id": "88a152ff-d4bd-4496-81fe-b7f57d1e4294",
+      "name": "Результат"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH upd AS (\n  UPDATE orders SET status = 'done'\n  WHERE tracking_number = $1 AND status = 'delivery'\n  RETURNING id, number, tracking_number, manager_email\n), hist AS (\n  INSERT INTO order_status_history (order_id, status)\n  SELECT id, 'done'::order_status FROM upd\n)\nSELECT 'done' AS result, number, tracking_number, manager_email AS recipients FROM upd;",
+        "options": {
+          "queryReplacement": "={{ [ $json.Number ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1520,
+        -192
+      ],
+      "id": "1b820ed9-3fb7-4297-a4d1-d84c314f8263",
+      "name": "Позначити виконаним",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH upd AS (\n  UPDATE orders SET status = 'rejected'\n  WHERE tracking_number = $1 AND status = 'delivery'\n  RETURNING id, number, tracking_number, manager_email\n), hist AS (\n  INSERT INTO order_status_history (order_id, status)\n  SELECT id, 'rejected'::order_status FROM upd\n)\nSELECT 'rejected' AS result, number, tracking_number, manager_email AS recipients FROM upd;",
+        "options": {
+          "queryReplacement": "={{ [ $json.Number ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1520,
+        0
+      ],
+      "id": "af7c5629-ae92-4434-ad3f-68a12b2f3ad3",
+      "name": "Позначити відхиленим",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4c68defe-611d-4b58-b254-5a348e85dde7",
+              "leftValue": "={{ $json.recipients }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1920,
+        -96
+      ],
+      "id": "1f03b02e-5e0f-4ffb-9672-d93c40b200b1",
+      "name": "Є отримувач?"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.recipients }}",
+        "subject": "={{ $json.result === 'done' ? '✅ Замовлення виконано' : '🚫 Посилку відхилено' }} · №{{ $json.number }} · ТТН {{ $json.tracking_number }}",
+        "message": "=<p>{{ $json.result === 'done' ? '✅ Клієнт отримав посилку, замовлення виконано.' : '🚫 Клієнт відмовився від посилки. Зв’яжіться з клієнтом.' }}</p>\n<p>Замовлення: <b>№{{ $json.number }}</b><br>ТТН: <b>{{ $json.tracking_number }}</b></p>\n<p><a href=\"https://admin.viktor-luka.uk/#/orders\">Відкрити в адміністративній панелі</a></p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2320,
+        -112
+      ],
+      "id": "251898e0-e007-4337-853f-7aef96288bb8",
+      "name": "Лист про доставку",
+      "webhookId": "18714c49-292e-4bae-bee6-42fcbe55d7c6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EdQzTbRSXPgzGqlM",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Кожні 30 хвилин": {
+      "main": [
+        [
+          {
+            "node": "Знайти посилки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Знайти посилки": {
+      "main": [
+        [
+          {
+            "node": "Є посилки?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Є посилки?": {
+      "main": [
+        [
+          {
+            "node": "Статуси НП",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Статуси НП": {
+      "main": [
+        [
+          {
+            "node": "Розділити посилки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Розділити посилки": {
+      "main": [
+        [
+          {
+            "node": "Результат",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Результат": {
+      "main": [
+        [
+          {
+            "node": "Позначити виконаним",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Позначити відхиленим",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Позначити виконаним": {
+      "main": [
+        [
+          {
+            "node": "Є отримувач?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Позначити відхиленим": {
+      "main": [
+        [
+          {
+            "node": "Є отримувач?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Є отримувач?": {
+      "main": [
+        [
+          {
+            "node": "Лист про доставку",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXep6CpaTyy2Crxc",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

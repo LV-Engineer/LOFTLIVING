@@ -1,0 +1,354 @@
+{
+  "id": "xaRIjI19ZVEYkxMj",
+  "name": "Nova Poshta TTN",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nova-poshta-ttn",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e4e2ee0c-fc91-4a85-a476-256e010e4fc8",
+      "name": "Створити ТТН",
+      "webhookId": "182e745c-0431-41a8-b26b-30f848a5ee4d",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "jPTqBtYMV7FSWFJT",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.novaposhta.ua/v2.0/json/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"modelName\": \"Counterparty\",\n  \"calledMethod\": \"save\",\n  \"methodProperties\": {\n    \"CounterpartyType\": \"PrivatePerson\",\n    \"CounterpartyProperty\": \"Recipient\",\n    \"FirstName\": \"{{ $json.first_name }}\",\n    \"LastName\": \"{{ $json.last_name }}\",\n    \"Phone\": \"{{ $json.phone }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        416,
+        0
+      ],
+      "id": "55da9879-0ba7-48e8-ae13-35e4660b46f7",
+      "name": "Отримувач",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ml7h0WjxroGJ4hEo",
+          "name": "Monobank token"
+        },
+        "httpCustomAuth": {
+          "id": "o2LDWjIm25soYFAV",
+          "name": "Nova Poshta"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6a23d61c-385d-4e62-83b6-fe58132b440a",
+              "name": "last_name",
+              "value": "={{ $json.body.client_name.split(' ')[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "69ab3a3c-a003-48c8-87ff-d158660c73d6",
+              "name": "first_name",
+              "value": "={{ $json.body.client_name.split(' ').slice(1).join(' ') || $json.body.client_name.split(' ')[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "ad1cd0d3-3a1f-44ce-b887-a2cc157956cb",
+              "name": "phone",
+              "value": "={{ $json.body.phone.replace(/\\D/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "fad47b77-1a35-4b79-9af8-e2f07d020ddb",
+              "name": "order_number",
+              "value": "={{ $json.body.order_number }}",
+              "type": "string"
+            },
+            {
+              "id": "a99bac79-619e-48f3-ab5a-f5446051d170",
+              "name": "city_ref",
+              "value": "={{ $json.body.city_ref }}",
+              "type": "string"
+            },
+            {
+              "id": "342964c3-de19-4dac-a3f8-1c387ff5b89a",
+              "name": "warehouse_ref",
+              "value": "={{ $json.body.warehouse_ref }}",
+              "type": "string"
+            },
+            {
+              "id": "a392371b-07ba-4273-807c-bd7507cd46ba",
+              "name": "weight",
+              "value": "={{ $json.body.weight }}",
+              "type": "number"
+            },
+            {
+              "id": "4f0d55a1-0f2a-4cd3-9ec5-a8eaafd17a19",
+              "name": "cost",
+              "value": "={{ $json.body.cost }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        192,
+        0
+      ],
+      "id": "766dd1f7-5565-41c4-8ac6-8da4c9497b57",
+      "name": "Нормалізувати"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c2fa7bb4-68d8-4ea0-8503-df1990ecc53f",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        640,
+        0
+      ],
+      "id": "ca8929ff-1236-414a-8ace-1339352d5f2c",
+      "name": "Отримувач створений?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.novaposhta.ua/v2.0/json/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"modelName\": \"InternetDocument\",\n  \"calledMethod\": \"save\",\n  \"methodProperties\": {\n    \"PayerType\": \"Recipient\",\n    \"PaymentMethod\": \"Cash\",\n    \"CargoType\": \"Cargo\",\n    \"ServiceType\": \"WarehouseWarehouse\",\n    \"SeatsAmount\": \"1\",\n    \"DateTime\": \"{{ $now.format('dd.MM.yyyy') }}\",\n    \"Description\": \"Меблі, замовлення №{{ $('Нормалізувати').first().json.order_number }}\",\n    \"Weight\": \"{{ $('Нормалізувати').first().json.weight }}\",\n    \"Cost\": \"{{ $('Нормалізувати').first().json.cost }}\",\n    \"CitySender\": \"db5c893b-391c-11dd-90d9-001a92567626\",\n    \"Sender\": \"5547d231-6f1a-11ed-a60f-48df37b921db\",\n    \"SenderAddress\": \"40498332-e1c2-11e3-8c4a-0050568002cf\",\n    \"ContactSender\": \"5548b544-6f1a-11ed-a60f-48df37b921db\",\n    \"SendersPhone\": \"380932883201\",\n    \"CityRecipient\": \"{{ $('Нормалізувати').first().json.city_ref }}\",\n    \"Recipient\": \"{{ $json.data[0].Ref }}\",\n    \"RecipientAddress\": \"{{ $('Нормалізувати').first().json.warehouse_ref }}\",\n    \"ContactRecipient\": \"{{ $json.data[0].ContactPerson.data[0].Ref }}\",\n    \"RecipientsPhone\": \"{{ $('Нормалізувати').first().json.phone }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        928,
+        -144
+      ],
+      "id": "7e837765-7a2b-4cc4-9971-aba9c1b014e1",
+      "name": "Накладна",
+      "retryOnFail": false,
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "o2LDWjIm25soYFAV",
+          "name": "Nova Poshta"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7e9d8c85-23f6-4c77-a60d-5b50c6f14534",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1152,
+        -144
+      ],
+      "id": "cd34149f-8af9-4cfa-834a-fba646b437e7",
+      "name": "ТТН створена?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ttn\": \"{{ $json.data[0].IntDocNumber }}\", \"ref\": \"{{ $json.data[0].Ref }}\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1376,
+        -224
+      ],
+      "id": "06cc6aed-6b12-4830-9233-8e9416ad6ed4",
+      "name": "Відповідь ОК"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"error\": \"{{ $json.errors.join(', ') }}\"}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1376,
+        16
+      ],
+      "id": "38a466f1-4bc1-48f3-a8cf-1eb2c2ef0265",
+      "name": "Відповідь помилка"
+    }
+  ],
+  "connections": {
+    "Створити ТТН": {
+      "main": [
+        [
+          {
+            "node": "Нормалізувати",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Нормалізувати": {
+      "main": [
+        [
+          {
+            "node": "Отримувач",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Отримувач": {
+      "main": [
+        [
+          {
+            "node": "Отримувач створений?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Отримувач створений?": {
+      "main": [
+        [
+          {
+            "node": "Накладна",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Відповідь помилка",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Накладна": {
+      "main": [
+        [
+          {
+            "node": "ТТН створена?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ТТН створена?": {
+      "main": [
+        [
+          {
+            "node": "Відповідь ОК",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Відповідь помилка",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Відповідь ОК": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXep6CpaTyy2Crxc",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

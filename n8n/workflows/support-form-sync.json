@@ -1,0 +1,241 @@
+{
+  "id": "Gvp4teccPTssDBZV",
+  "name": "Support Form Sync",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1ZAbeSMODiHIxP9iKYVrz50xgk3jAI5ofkBZ-WAYiTvo",
+          "mode": "list",
+          "cachedResultName": "Таблиця підтримки",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZAbeSMODiHIxP9iKYVrz50xgk3jAI5ofkBZ-WAYiTvo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 910429355,
+          "mode": "list",
+          "cachedResultName": "Аркуш",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZAbeSMODiHIxP9iKYVrz50xgk3jAI5ofkBZ-WAYiTvo/edit#gid=910429355"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f38acda9-7006-40a9-a9d5-3a52e6aac833",
+      "name": "Нове звернення",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "KcZ59pXRL4nGBsCe",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9d7607a2-e121-4497-b575-6d4d2ba0600c",
+              "name": "submitted_at",
+              "value": "={{ DateTime.fromFormat($json['Позначка часу'], 'dd.MM.yyyy HH:mm:ss', { zone: 'Europe/Kyiv' }).toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "feba1982-f7d4-4bff-b629-331c76837d9c",
+              "name": "topic",
+              "value": "={{ (t => t.includes('Зміна') ? 'change' : t.includes('Скасування') ? 'cancel' : t.includes('товаром') ? 'damaged' : 'other')($json[Object.keys($json).find(k => k.includes('Тема'))] ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "1ae22f72-88ce-4f1b-b281-c26b28d04b6e",
+              "name": "order_number",
+              "value": "={{ $json[Object.keys($json).find(k => k.includes('Номер'))] ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "ad1fde3d-c0cb-4e2e-96ec-196689938901",
+              "name": "description",
+              "value": "={{ $json[Object.keys($json).find(k => k.includes('Опис'))] }}",
+              "type": "string"
+            },
+            {
+              "id": "e49b9f7e-6722-481c-af8f-7f712578f480",
+              "name": "contact",
+              "value": "={{ $json[Object.keys($json).find(k => k.includes('Контакт'))] }}",
+              "type": "string"
+            },
+            {
+              "id": "043c689c-27ce-4875-80e5-3b6fffbf3a2c",
+              "name": "photo_url",
+              "value": "={{ $json[Object.keys($json).find(k => k.includes('Фото'))] ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "69b88940-628c-4986-a18b-bc3cd1cb3f06",
+      "name": "Нормалізувати"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO support_requests (created_at, topic, order_number, description, contact, photo_urls)\nVALUES (\n  $1::timestamptz,\n  $2::support_topic,\n  NULLIF($3, ''),\n  $4,\n  $5,\n  CASE WHEN $6 = '' THEN '{}'::text[] ELSE string_to_array($6, ', ') END\n)\nON CONFLICT (created_at) DO NOTHING\nRETURNING id, topic, order_number, manager_email AS recipients;",
+        "options": {
+          "queryReplacement": "={{ [ $json.submitted_at, $json.topic, $json.order_number, $json.description, $json.contact, $json.photo_url ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "5f9d4cf4-304a-47f2-8c5e-719e6369a470",
+      "name": "Зберегти звернення",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8050f61f-4cc6-4702-abd5-d43554412a5c",
+              "leftValue": "={{ $json.recipients }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "2db89aa0-981a-40ff-9dd4-e92eec393657",
+      "name": "Є отримувач?"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.recipients }}",
+        "subject": "={{ { change: '✏️ Зміна замовлення', cancel: '❌ Скасування замовлення', damaged: '📦 Пошкодження', other: '❓ Інше питання' }[$json.topic] }} · нове звернення",
+        "message": "=💬 Нове звернення в підтримку\n\nТема: {{ { change: 'Зміна замовлення', cancel: 'Скасування замовлення', damaged: 'Пошкодження', other: 'Інше питання' }[$json.topic] }}\nЗамовлення: {{ $json.order_number || 'не вказано' }}\n\nВідкрити в адміністративній панелі: <a href=\"https://admin.viktor-luka.uk/#/support\">Відкрити в адміністративній панелі</a>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "27ab7f25-38a6-468c-bb29-4b93869059df",
+      "name": "Лист про звернення",
+      "webhookId": "8214ed0e-6bdb-4092-8ef0-96c8dc59b4a4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EdQzTbRSXPgzGqlM",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Нове звернення": {
+      "main": [
+        [
+          {
+            "node": "Нормалізувати",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Нормалізувати": {
+      "main": [
+        [
+          {
+            "node": "Зберегти звернення",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Зберегти звернення": {
+      "main": [
+        [
+          {
+            "node": "Є отримувач?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Є отримувач?": {
+      "main": [
+        [
+          {
+            "node": "Лист про звернення",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXep6CpaTyy2Crxc",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

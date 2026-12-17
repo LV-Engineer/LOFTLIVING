@@ -1,0 +1,65 @@
+{
+  "id": "GXep6CpaTyy2Crxc",
+  "name": "Error Handler",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        16
+      ],
+      "id": "864fb872-15d1-452f-84d2-1e300f576824",
+      "name": "Помилка"
+    },
+    {
+      "parameters": {
+        "sendTo": "viktor.luka.oi.2023@lpnu.ua",
+        "subject": "=Помилка в workflow {{ $json.workflow.name }}",
+        "message": "=<p>Workflow <b>{{ $json.workflow.name }}</b> завершився з помилкою.</p>\n<p>Вузол: <b>{{ $json.execution?.lastNodeExecuted ?? $json.trigger?.error?.node?.name ?? 'тригер' }}</b></p>\n<p>Помилка: {{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'без опису' }}</p>\n<p><a href=\"{{ $json.execution?.url ?? 'https://n8n.viktor-luka.uk/workflow/' + $json.workflow.id }}\">Відкрити {{ $json.execution ? 'виконання' : 'workflow' }}</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -176,
+        16
+      ],
+      "id": "4c7613ab-7617-4c8b-8c57-d7cc6a2caa59",
+      "name": "Лист про помилку",
+      "webhookId": "1638e688-2689-4e63-b438-079902df986d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EdQzTbRSXPgzGqlM",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Помилка": {
+      "main": [
+        [
+          {
+            "node": "Лист про помилку",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
