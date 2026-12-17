@@ -1,0 +1,340 @@
+{
+  "id": "ribGKK0rEWRyfOU7",
+  "name": "Knowledge Sync",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "loftliving_kb",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        160,
+        0
+      ],
+      "id": "fbbae3e2-d02e-4653-9ad1-8a620351be07",
+      "name": "Індексувати в базу знань",
+      "credentials": {
+        "qdrantApi": {
+          "id": "stKvMobntWvFmWtY",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "http://qdrant:6333/collections/loftliving_kb",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "qdrantApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -704,
+        0
+      ],
+      "id": "5ff5ce43-c820-4602-93fc-5619d37bebe0",
+      "name": "Очистити колекцію",
+      "credentials": {
+        "qdrantApi": {
+          "id": "stKvMobntWvFmWtY",
+          "name": "Qdrant account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "bge-m3:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        96,
+        256
+      ],
+      "id": "0c35e17c-3df3-44ff-be10-93ddda7e61c0",
+      "name": "Ембединги bge-m3",
+      "credentials": {
+        "ollamaApi": {
+          "id": "37vO4E9a38IWlAad",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "loader": "textLoader",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        288,
+        256
+      ],
+      "id": "f382925d-37a7-4fab-b79c-39db0918d1db",
+      "name": "Завантажувач тексту"
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        288,
+        464
+      ],
+      "id": "f8d6fe15-4f96-490d-90ad-179b6955eed0",
+      "name": "Розбити на шматки"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1gzQ-j2Kay4jnn4MhnXKfFi2hzAkZelXK",
+            "mode": "id"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -368,
+        0
+      ],
+      "id": "fe67da27-2e51-4614-a139-5f1de70a8400",
+      "name": "Список документів",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "3WY5xXtiKvqLoz8f",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -144,
+        0
+      ],
+      "id": "def4a22f-e5e9-40ca-92a4-7816c39b3625",
+      "name": "Завантажити документ",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "3WY5xXtiKvqLoz8f",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1gzQ-j2Kay4jnn4MhnXKfFi2hzAkZelXK",
+          "mode": "id"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1088,
+        -144
+      ],
+      "id": "09f5b037-443c-4f92-a21e-3e128d041f4a",
+      "name": "Новий документ у базі знань",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "3WY5xXtiKvqLoz8f",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1gzQ-j2Kay4jnn4MhnXKfFi2hzAkZelXK"
+        },
+        "event": "fileUpdated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1088,
+        112
+      ],
+      "id": "5503313e-cc07-413b-a756-389a465057f8",
+      "name": "Зміна документа в базі знань",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "3WY5xXtiKvqLoz8f",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Очистити колекцію": {
+      "main": [
+        [
+          {
+            "node": "Список документів",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Список документів",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ембединги bge-m3": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Індексувати в базу знань",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Завантажувач тексту": {
+      "ai_document": [
+        [
+          {
+            "node": "Індексувати в базу знань",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Розбити на шматки": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Завантажувач тексту",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Список документів": {
+      "main": [
+        [
+          {
+            "node": "Завантажити документ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Завантажити документ": {
+      "main": [
+        [
+          {
+            "node": "Індексувати в базу знань",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Новий документ у базі знань": {
+      "main": [
+        [
+          {
+            "node": "Очистити колекцію",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Зміна документа в базі знань": {
+      "main": [
+        [
+          {
+            "node": "Очистити колекцію",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXep6CpaTyy2Crxc",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
