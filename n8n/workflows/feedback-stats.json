@@ -1,0 +1,136 @@
+{
+  "id": "CeJFsxCtANn0UPPm",
+  "name": "Feedback Stats",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "path": "feedback-stats",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cef52d3d-8e39-4f47-8db2-66d2dd9265f2",
+      "name": "Статистика відгуків",
+      "webhookId": "114acf44-58ce-4ce7-aac3-c9676274a421",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "9Q6H4dQ96vhuz7OW",
+          "name": "Feedback Stats Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1CPmZ2awbSs4c1t4kMZlmoHxcJvMOvWUX_YcNW0H3RGU"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1990364343,
+          "mode": "list",
+          "cachedResultName": "Аркуш",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CPmZ2awbSs4c1t4kMZlmoHxcJvMOvWUX_YcNW0H3RGU/edit#gid=1990364343"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4519fd36-979d-4c5b-97c1-1ea874afa9e8",
+      "name": "Відгуки з таблиці",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NG3fIhzef8oLNwXy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const key = Object.keys($input.first()?.json ?? {}).find((k) => k.includes('оцінюєте'))\nconst counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }\nfor (const item of $input.all()) {\n  const rating = Number(item.json[key])\n  if (rating in counts) counts[rating] += 1\n}\nreturn Object.entries(counts).map(([rating, count]) => ({ json: { rating, count } }))"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "281a6c0c-31a5-453e-8857-950615c33236",
+      "name": "Порахувати оцінки"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "6cfc24b5-eec3-4903-bbe5-16ce74bd34a8",
+      "name": "Відповідь"
+    }
+  ],
+  "connections": {
+    "Статистика відгуків": {
+      "main": [
+        [
+          {
+            "node": "Відгуки з таблиці",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Відгуки з таблиці": {
+      "main": [
+        [
+          {
+            "node": "Порахувати оцінки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Порахувати оцінки": {
+      "main": [
+        [
+          {
+            "node": "Відповідь",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXep6CpaTyy2Crxc",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
