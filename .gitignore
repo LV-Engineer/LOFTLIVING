@@ -1,0 +1,24 @@
+# secrets
+env/*.env
+env/Credentials.txt
+env/client_secret*.json
+!env/*.env.example
+
+# n8n runtime data (sqlite, encryption key, logs)
+n8n-data/
+
+# backups (contain secrets and personal data)
+backups/
+
+# build output and dependencies
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
