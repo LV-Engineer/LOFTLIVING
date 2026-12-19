@@ -149,8 +149,12 @@ export const OrderSheet = ({ order, onClose, currentEmail, onTake, onChangeStatu
       <ConfirmDialog
         open={order !== null && pendingStatus !== null}
         title={`Змінити статус замовлення №${order?.number ?? ''}?`}
-        description={`Статус зміниться на «${pendingStatus ? STATUSES[pendingStatus].label : ''}», клієнт отримає сповіщення в Telegram.`}
-        confirmLabel="Змінити статус"
+        description={
+          pendingStatus === 'cancelled'
+            ? 'Замовлення буде скасовано без можливості повернення, клієнт отримає сповіщення в Telegram.'
+            : `Статус зміниться на «${pendingStatus ? STATUSES[pendingStatus].label : ''}», клієнт отримає сповіщення в Telegram.`
+        }
+        confirmLabel={pendingStatus === 'cancelled' ? 'Скасувати замовлення' : 'Змінити статус'}
         onConfirm={handleConfirmStatus}
         onCancel={() => setPendingStatus(null)}
       />
