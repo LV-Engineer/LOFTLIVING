@@ -139,7 +139,7 @@
     {
       "parameters": {
         "chatId": "={{ $json.telegram_id }}",
-        "text": "=✅ Оплату замовлення <b>{{ $json.number }}</b> отримано. Дякуємо!",
+        "text": "=✅ Оплату замовлення <b>{{ $json.number }}</b> отримано. Дякуємо!\nЗамовлення передано у виробництво, про наступні етапи ми повідомимо.",
         "additionalFields": {
           "appendAttribution": false,
           "parse_mode": "HTML"

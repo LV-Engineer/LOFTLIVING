@@ -188,7 +188,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "WITH upd AS (\n  UPDATE orders SET status = 'done'\n  WHERE tracking_number = $1 AND status = 'delivery'\n  RETURNING id, number, tracking_number, manager_email\n), hist AS (\n  INSERT INTO order_status_history (order_id, status)\n  SELECT id, 'done'::order_status FROM upd\n)\nSELECT 'done' AS result, number, tracking_number, manager_email AS recipients FROM upd;",
+        "query": "WITH upd AS (\n  UPDATE orders SET status = 'done'\n  WHERE tracking_number = $1 AND status = 'delivery'\n  RETURNING id, user_id, number, tracking_number, manager_email\n), hist AS (\n  INSERT INTO order_status_history (order_id, status)\n  SELECT id, 'done'::order_status FROM upd\n)\nSELECT 'done' AS result, upd.number, upd.tracking_number, upd.manager_email AS recipients, u.telegram_id\nFROM upd JOIN users u ON u.id = upd.user_id;",
         "options": {
           "queryReplacement": "={{ [ $json.Number ] }}"
         }
@@ -287,6 +287,32 @@
           "name": "Gmail account"
         }
       }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://n8n:5678/webhook/order-status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { telegramId: $json.telegram_id, orderId: $json.number, status: 'done' } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1920,
+        -288
+      ],
+      "id": "7d9ed610-710f-4d0a-b2a4-9b7df2d1eaa6",
+      "name": "Повідомити клієнта",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "jPTqBtYMV7FSWFJT",
+          "name": "Admin API Secret"
+        }
+      }
     }
   ],
   "connections": {
@@ -368,6 +394,11 @@
         [
           {
             "node": "Є отримувач?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Повідомити клієнта",
             "type": "main",
             "index": 0
           }
