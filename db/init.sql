@@ -12,6 +12,8 @@ CREATE TYPE support_status AS ENUM ('new', 'in_progress', 'resolved');
 
 CREATE TYPE support_topic AS ENUM ('change', 'cancel', 'damaged', 'other');
 
+CREATE TYPE social_status AS ENUM ('new', 'pending_approval', 'approved', 'published', 'failed');
+
 CREATE FUNCTION generate_order_number() RETURNS TEXT AS $$
 DECLARE
     alphabet CONSTANT TEXT := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -131,6 +133,22 @@ CREATE TABLE IF NOT EXISTS bot_visits (
     telegram_id   BIGINT PRIMARY KEY,
     source        TEXT NOT NULL,
     first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS social_posts (
+    id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    number             INTEGER GENERATED ALWAYS AS IDENTITY UNIQUE,
+    order_number       TEXT UNIQUE REFERENCES orders(number),
+    brief              TEXT NOT NULL,
+    photo_url          TEXT NOT NULL,
+    caption            TEXT,
+    status             social_status NOT NULL DEFAULT 'new',
+    publish_at         TIMESTAMPTZ,
+    published_at       TIMESTAMPTZ,
+    channel_message_id BIGINT,
+    error              TEXT,
+    manager_email      TEXT,
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE OR REPLACE FUNCTION assign_support_manager() RETURNS trigger AS $$
