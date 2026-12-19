@@ -1,4 +1,4 @@
-import { LifeBuoy, Package, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { LifeBuoy, Megaphone, Package, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 
 import { UserMenu } from '@/components/UserMenu'
@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 const NAV = [
   { to: '/orders', label: 'Замовлення', icon: Package },
   { to: '/support', label: 'Звернення', icon: LifeBuoy },
+  { to: '/social', label: 'Публікації', icon: Megaphone },
 ]
 
 export const AppLayout = () => {
