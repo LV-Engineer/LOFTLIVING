@@ -6,7 +6,7 @@
   ],
   "timezone": "Europe/Kyiv",
   "schemaVersion": 39,
-  "version": 10,
+  "version": 19,
   "refresh": "1m",
   "time": {
     "from": "now-30d",
@@ -25,7 +25,7 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "targets": [
@@ -74,9 +74,9 @@
         "uid": "loftliving-pg"
       },
       "gridPos": {
-        "x": 3,
+        "x": 4,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "targets": [
@@ -125,9 +125,9 @@
         "uid": "loftliving-pg"
       },
       "gridPos": {
-        "x": 6,
+        "x": 8,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "targets": [
@@ -168,210 +168,6 @@
       }
     },
     {
-      "id": 4,
-      "type": "stat",
-      "title": "Виконано",
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "loftliving-pg"
-      },
-      "gridPos": {
-        "x": 9,
-        "y": 0,
-        "w": 3,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "loftliving-pg"
-          },
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "SELECT count(*) FROM orders o WHERE o.status='done' AND $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "green"
-          },
-          "noValue": "0"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
-      }
-    },
-    {
-      "id": 5,
-      "type": "stat",
-      "title": "У роботі",
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "loftliving-pg"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 3,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "loftliving-pg"
-          },
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "SELECT count(*) FROM orders o WHERE o.status NOT IN ('done','cancelled','rejected') AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "orange"
-          },
-          "noValue": "0"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
-      }
-    },
-    {
-      "id": 18,
-      "type": "stat",
-      "title": "Скасовано",
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "loftliving-pg"
-      },
-      "gridPos": {
-        "x": 15,
-        "y": 0,
-        "w": 3,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "loftliving-pg"
-          },
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "SELECT count(*) FROM orders o WHERE o.status='cancelled' AND $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "red"
-          },
-          "noValue": "0"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
-      }
-    },
-    {
-      "id": 19,
-      "type": "stat",
-      "title": "Відхилено",
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "loftliving-pg"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 0,
-        "w": 3,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "loftliving-pg"
-          },
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "SELECT count(*) FROM orders o WHERE o.status='rejected' AND $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "red"
-          },
-          "noValue": "0"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
-      }
-    },
-    {
       "id": 6,
       "type": "stat",
       "title": "Відкриті звернення",
@@ -380,9 +176,9 @@
         "uid": "loftliving-pg"
       },
       "gridPos": {
-        "x": 21,
+        "x": 12,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "targets": [
@@ -714,7 +510,68 @@
         "defaults": {
           "noValue": "0"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Зміна замовлення"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Скасування"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Пошкодження"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Інше"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "pieType": "donut",
@@ -759,14 +616,120 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT initcap(source) AS \"Джерело\", count(*) AS \"Користувачі\" FROM bot_visits WHERE $__timeFilter(first_seen_at) GROUP BY source ORDER BY 2 DESC"
+          "rawSql": "SELECT CASE WHEN source LIKE 'post\\_%' THEN 'Telegram-канал' ELSE initcap(source) END AS \"Джерело\", count(*) AS \"Користувачі\" FROM bot_visits WHERE $__timeFilter(first_seen_at) GROUP BY 1 ORDER BY 2 DESC"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "noValue": "0"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Instagram"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tiktok"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Direct"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Threads"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Telegram-канал"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Facebook"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Youtube"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "pieType": "donut",
@@ -969,6 +932,206 @@
         "legend": {
           "showLegend": false
         }
+      }
+    },
+    {
+      "id": 22,
+      "type": "stat",
+      "title": "Замовлень з публікацій",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(DISTINCT o.id) FROM social_posts p JOIN bot_visits v ON v.source = 'post_' || p.number JOIN users u ON u.telegram_id = v.telegram_id JOIN orders o ON o.user_id = u.id WHERE p.status='published' AND $__timeFilter(p.published_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 23,
+      "type": "stat",
+      "title": "Середній термін виконання, днів",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT round(avg(extract(epoch FROM (h.changed_at - o.created_at)) / 86400)::numeric, 1) FROM orders o JOIN order_status_history h ON h.order_id = o.id AND h.status = 'done' WHERE o.status = 'done' AND $__timeFilter(o.created_at) AND (o.manager_email IN (${manager:sqlstring})) AND (o.category::text IN (${category:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 24,
+      "type": "barchart",
+      "title": "Які публікації приносять замовлення (топ 5)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 14,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT '№' || p.number || ' · ' || to_char(p.published_at AT TIME ZONE 'Europe/Kyiv', 'DD.MM') || ' · ' || CASE WHEN length(p.caption) > 30 THEN left(p.caption, 30) || '…' ELSE coalesce(p.caption, '') END AS \"Публікація\", count(DISTINCT v.telegram_id) AS \"Переходи в бота\", count(DISTINCT o.id) AS \"Замовлення\" FROM social_posts p LEFT JOIN bot_visits v ON v.source = 'post_' || p.number LEFT JOIN users u ON u.telegram_id = v.telegram_id LEFT JOIN orders o ON o.user_id = u.id WHERE p.status='published' AND $__timeFilter(p.published_at) GROUP BY p.id, p.number ORDER BY count(DISTINCT o.id) DESC, count(DISTINCT v.telegram_id) DESC, p.published_at DESC LIMIT 5"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "custom": {
+            "fillOpacity": 90,
+            "gradientMode": "none"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "showLegend": true,
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "type": "piechart",
+      "title": "Публікації за статусами",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "loftliving-pg"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 38,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "loftliving-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE status::text WHEN 'new' THEN 'Генерується' WHEN 'pending_approval' THEN 'Чекає схвалення' WHEN 'approved' THEN 'Заплановано' WHEN 'published' THEN 'Опубліковано' WHEN 'failed' THEN 'Помилка' END AS \"Статус\", count(*) AS \"Публікації\" FROM social_posts WHERE $__timeFilter(created_at) GROUP BY status ORDER BY 2 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "list",
+          "placement": "right",
+          "values": [
+            "value"
+          ]
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "displayLabels": []
       }
     }
   ],
