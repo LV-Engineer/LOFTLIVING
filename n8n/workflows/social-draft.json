@@ -1,0 +1,196 @@
+{
+  "id": "G9xJe6PEozpUCG0y",
+  "name": "Social Draft",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -592,
+        272
+      ],
+      "id": "dcbd6fc0-8b87-4ced-bd18-5523cf7e50ed",
+      "name": "Щохвилини"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, brief FROM social_posts\nWHERE status = 'new'\nORDER BY created_at\nLIMIT 1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        -368,
+        272
+      ],
+      "id": "c62efc89-3485-4631-ad92-06be262f57da",
+      "name": "Новий пост",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.brief }}",
+        "options": {
+          "systemMessage": "Ти SMM-копірайтер меблевої майстерні LOFTLIVING (меблі під замовлення). Пишеш підпис до фото в Telegram-каналі: це фото готового виробу в інтер'єрі клієнта, який дав згоду на публікацію.\nТобі дадуть виріб, опис замовлення, оцінку й відгук клієнта. Напиши підпис українською, тепло, на «ви», 2–4 речення, до 500 символів.\nМожна коротко процитувати слова клієнта й використати деталі з опису замовлення, але не вигадуй нічого, чого там немає: ціни, терміни, матеріали, розміри, імена.\nДодай 1–2 емодзі. Не додавай закликів замовити чи посилань, це робить кнопка під постом.\nПиши простим текстом без markdown і без символів < та >. Хештегів не став.\nПоверни лише текст підпису."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -144,
+        272
+      ],
+      "id": "e9e23649-150f-4ba2-9276-a259376f6d17",
+      "name": "Копірайтер",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.8
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        512
+      ],
+      "id": "c6b548aa-5797-4102-95dd-19285a4d30d2",
+      "name": "Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "cT7Gj4eX2eZCd89o",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE social_posts\nSET caption = $2, status = 'pending_approval', error = NULL\nWHERE id = $1 AND status = 'new'",
+        "options": {
+          "queryReplacement": "={{ [$('Новий пост').first().json.id, String($json.output ?? '').trim().slice(0, 1024)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        256,
+        176
+      ],
+      "id": "1011e03f-dc9d-47b8-8f70-30b95670eea7",
+      "name": "Зберегти підпис",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE social_posts\nSET status = 'failed', error = $2\nWHERE id = $1 AND status = 'new'",
+        "options": {
+          "queryReplacement": "={{ [$('Новий пост').first().json.id, String($json.error?.message ?? $json.error ?? 'Помилка генерації').slice(0, 500)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        256,
+        368
+      ],
+      "id": "f2964989-ed60-4068-b277-2b1a827cd054",
+      "name": "Позначити помилку",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Щохвилини": {
+      "main": [
+        [
+          {
+            "node": "Новий пост",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Новий пост": {
+      "main": [
+        [
+          {
+            "node": "Копірайтер",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Копірайтер",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Копірайтер": {
+      "main": [
+        [
+          {
+            "node": "Зберегти підпис",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Позначити помилку",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXep6CpaTyy2Crxc",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": null
+}

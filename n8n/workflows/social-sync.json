@@ -1,0 +1,225 @@
+{
+  "id": "j2UTBt0S97wvRbqI",
+  "name": "Social Sync",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1CPmZ2awbSs4c1t4kMZlmoHxcJvMOvWUX_YcNW0H3RGU",
+          "mode": "list",
+          "cachedResultName": "Таблиця відгуків",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CPmZ2awbSs4c1t4kMZlmoHxcJvMOvWUX_YcNW0H3RGU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1990364343,
+          "mode": "list",
+          "cachedResultName": "Аркуш",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CPmZ2awbSs4c1t4kMZlmoHxcJvMOvWUX_YcNW0H3RGU/edit#gid=1990364343"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "59a4a7cf-d9bf-40f8-a654-1ea703017d32",
+      "name": "Новий відгук",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "KcZ59pXRL4nGBsCe",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const row = $json\nconst find = (key) => Object.keys(row).find((k) => k.toLowerCase().includes(key))\nconst get = (key) => String(row[find(key)] ?? '').trim()\n\nconst rating = Number(get('оцінюєте'))\nconst consent = get('опублікувати').toLowerCase().includes('так')\nconst photo = get('фото виробу').split(/,\\s*/).filter(Boolean)[0] ?? ''\nconst orderNumber = get('номер замовлення').toUpperCase()\n\nif (!consent || !photo || !orderNumber || rating < 4) {\n  return { json: { skip: true } }\n}\n\nreturn {\n  json: {\n    skip: false,\n    order_number: orderNumber,\n    photo_url: photo,\n    rating,\n    liked: get('що сподобалось найбільше'),\n    review: get('що вам сподобалось'),\n  },\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "08dbfae4-04a4-4671-b3b5-a68c5321d29b",
+      "name": "Нормалізувати відгук"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1660557d-d22e-4746-9e51-0291f6bf928c",
+              "leftValue": "={{ $json.skip }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "70a6f619-a0fb-43e7-b3f8-ea8ded272b42",
+      "name": "Пройшов відбір?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT category::text AS category, parameters->>'raw_text' AS description\nFROM orders\nWHERE number = $1 AND status = 'done'",
+        "options": {
+          "queryReplacement": "={{ [$json.order_number] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        720,
+        -96
+      ],
+      "id": "d9711dd5-dccd-4e84-b800-e0e890e32a93",
+      "name": "Опис замовлення",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const review = $('Нормалізувати відгук').item.json\nconst order = $json\n\nconst categories = {\n  cabinet: 'Тумба',\n  shelf: 'Стелаж',\n  table: 'Стіл',\n  manicure: 'Манікюрний стіл',\n  reception: 'Ресепшн',\n  visage: 'Візажний стіл',\n  fitting: 'Примірочна',\n  mirror_hanger: 'Дзеркало з вішалкою',\n  misc: 'Консоль, банкетка або подіум',\n  turnkey: 'Проєкт під ключ',\n}\n\nconst parts = [\n  `Виріб: ${categories[order.category] ?? order.category}`,\n  `Опис замовлення: ${order.description}`,\n  `Оцінка клієнта: ${review.rating} з 5`,\n  review.liked && `Найбільше сподобалось: ${review.liked}`,\n  review.review && `Відгук клієнта: ${review.review}`,\n].filter(Boolean)\n\nreturn {\n  json: {\n    order_number: review.order_number,\n    photo_url: review.photo_url,\n    brief: parts.join('\\n'),\n  },\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        -96
+      ],
+      "id": "a005ca95-2622-4cbd-a7fb-404cecfbbb57",
+      "name": "Зібрати бриф"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO social_posts (order_number, brief, photo_url, status)\nVALUES ($1, $2, $3, 'new')\nON CONFLICT (order_number) DO NOTHING\nRETURNING number",
+        "options": {
+          "queryReplacement": "={{ [$json.order_number, $json.brief, $json.photo_url] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1168,
+        -96
+      ],
+      "id": "f78188ea-2322-46fe-9fe0-0c89dd6bc59a",
+      "name": "Створити пост",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Новий відгук": {
+      "main": [
+        [
+          {
+            "node": "Нормалізувати відгук",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Нормалізувати відгук": {
+      "main": [
+        [
+          {
+            "node": "Пройшов відбір?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Пройшов відбір?": {
+      "main": [
+        [
+          {
+            "node": "Опис замовлення",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Опис замовлення": {
+      "main": [
+        [
+          {
+            "node": "Зібрати бриф",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Зібрати бриф": {
+      "main": [
+        [
+          {
+            "node": "Створити пост",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXep6CpaTyy2Crxc",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

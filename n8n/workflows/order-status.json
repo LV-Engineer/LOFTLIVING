@@ -22,7 +22,7 @@
       "credentials": {
         "httpHeaderAuth": {
           "id": "jPTqBtYMV7FSWFJT",
-          "name": "Header Auth account"
+          "name": "Admin API Secret"
         }
       }
     },
@@ -384,7 +384,7 @@
       "typeVersion": 3.5,
       "position": [
         960,
-        560
+        400
       ],
       "id": "e9c5589c-5c62-4a16-9848-7e9a81137057",
       "name": "Текст: доставка"
@@ -408,7 +408,7 @@
       "typeVersion": 3.5,
       "position": [
         960,
-        704
+        560
       ],
       "id": "40be3eac-587e-4dcd-8a06-a0676c3b40c1",
       "name": "Текст: виконано"
@@ -432,7 +432,7 @@
       "typeVersion": 3.5,
       "position": [
         960,
-        880
+        720
       ],
       "id": "e524c119-f08c-405c-8f04-01eeddc8156c",
       "name": "Текст: скасовано"
@@ -562,6 +562,48 @@
           "name": "Telegram account"
         }
       }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Нормалізувати').first().json.tg_id }}",
+        "text": "=✅ Замовлення <b>{{ $('Нормалізувати').first().json.order_number }}</b> виконано. Дякуємо, що обрали LOFTLIVING!\n\n⭐ Нам важлива ваша думка. Залишіть відгук про замовлення 👇",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "⭐ Залишити відгук",
+                    "additionalFields": {
+                      "url": "=https://docs.google.com/forms/d/e/1FAIpQLSdig6WUsV2MEeJtH2m6ac3Np0IsScOPS5Fe_iL-wbITnm2eCA/viewform?usp=pp_url&entry.1137732540={{ $('Нормалізувати').first().json.order_number }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        560
+      ],
+      "id": "d24802f2-015f-4361-a511-c720d010c8c7",
+      "name": "Надіслати кнопку відгуку",
+      "webhookId": "4d78ad1b-dc99-4aa2-bf4c-443cce3348bc",
+      "credentials": {
+        "telegramApi": {
+          "id": "05YrA4o49K4k6Xj3",
+          "name": "Telegram account"
+        }
+      }
     }
   ],
   "connections": {
@@ -684,7 +726,7 @@
       "main": [
         [
           {
-            "node": "Надіслати клієнту",
+            "node": "Надіслати кнопку відгуку",
             "type": "main",
             "index": 0
           }

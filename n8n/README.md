@@ -1,6 +1,6 @@
 # n8n
 
-`workflows/` holds a snapshot of all 12 workflows. Import them in n8n (Workflows > Import from file), then create the credentials below, open each workflow, assign the credentials to its nodes and publish it.
+`workflows/` holds a snapshot of all 15 workflows. Import them in n8n (Workflows > Import from file), then create the credentials below, open each workflow, assign the credentials to its nodes and publish it.
 
 Credentials are not stored in this repository. Create them by hand:
 

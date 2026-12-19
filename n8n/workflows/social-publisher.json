@@ -1,0 +1,268 @@
+{
+  "id": "DDX5X0cVUGRqLeCv",
+  "name": "Social Publisher",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1ed8694f-1d3b-4a88-aed4-a69911a6f9ba",
+      "name": "Щохвилини"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, number, caption, photo_url FROM social_posts\nWHERE status = 'approved' AND publish_at <= now()\nORDER BY publish_at\nLIMIT 1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e8f92698-4ac1-49cd-82c8-dce0a80328c0",
+      "name": "Готовий до публікації",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const url = $json.photo_url\nconst match = url.match(/[?&]id=([\\w-]+)/) ?? url.match(/\\/d\\/([\\w-]+)/)\n\nif (!match) {\n  throw new Error('Не вдалося визначити файл Drive за посиланням')\n}\n\nreturn { json: { ...$json, file_id: match[1] } }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "e8436340-86b5-4551-90ce-da3cd665a063",
+      "name": "Файл з посилання",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.file_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        720,
+        -144
+      ],
+      "id": "6e1df2e0-24b8-46c4-9699-0f4a566c4afa",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "3WY5xXtiKvqLoz8f",
+          "name": "Google Drive account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "@loftliving_channel",
+        "binaryData": true,
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🛋 Замовити в боті",
+                    "additionalFields": {
+                      "url": "=https://t.me/loftliving_bot?start=post_{{ $('Готовий до публікації').first().json.number }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "caption": "={{ $('Готовий до публікації').first().json.caption }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        -160
+      ],
+      "id": "4b99c6f2-e945-4d58-a215-5eff9a927ea7",
+      "name": "Опублікувати в канал",
+      "webhookId": "349f059c-6130-4ce2-9119-b55e4fa6bb71",
+      "credentials": {
+        "telegramApi": {
+          "id": "05YrA4o49K4k6Xj3",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE social_posts\nSET status = 'published', published_at = now(), channel_message_id = $2, error = NULL\nWHERE id = $1",
+        "options": {
+          "queryReplacement": "={{ [$('Готовий до публікації').first().json.id, $json.result?.message_id ?? $json.message_id ?? null] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1344,
+        -176
+      ],
+      "id": "c2e15415-4d4c-45cf-bf66-085564bc648a",
+      "name": "Позначити опублікованим",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE social_posts\nSET status = 'failed', error = $2\nWHERE id = $1",
+        "options": {
+          "queryReplacement": "={{ [$('Готовий до публікації').first().json.id, String($json.error?.message ?? $json.error ?? 'Помилка публікації').slice(0, 500)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1344,
+        160
+      ],
+      "id": "b941bbf3-c151-4bec-a41f-9b7fd6acbf46",
+      "name": "Позначити помилку",
+      "credentials": {
+        "postgres": {
+          "id": "kVss0WiRWGnFnHSA",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Щохвилини": {
+      "main": [
+        [
+          {
+            "node": "Готовий до публікації",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Готовий до публікації": {
+      "main": [
+        [
+          {
+            "node": "Файл з посилання",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Файл з посилання": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Позначити помилку",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Опублікувати в канал",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Позначити помилку",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Опублікувати в канал": {
+      "main": [
+        [
+          {
+            "node": "Позначити опублікованим",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Позначити помилку",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "GXep6CpaTyy2Crxc",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
